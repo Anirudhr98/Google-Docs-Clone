@@ -120,4 +120,4 @@ frontend/
 - **Backend:** Express, MongoDB, Mongoose, y-websocket
 - **Real-time:** Yjs, y-websocket
 
-Inspired by Google Docs and collaborative
+Inspired by Google Docs and collaborative text editors..!!

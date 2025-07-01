@@ -1,6 +1,8 @@
 # Collaborative Document Editor
 
-This project is a Google Docs-like collaborative document editor built with a React frontend, Express/MongoDB backend, and real-time collaboration powered by Yjs and y-websocket.
+A Google Docs-like collaborative document editor with a modern React frontend, Express/MongoDB backend, and real-time editing powered by Yjs and y-websocket.
+
+---
 
 ## Features
 
@@ -8,6 +10,9 @@ This project is a Google Docs-like collaborative document editor built with a Re
 - Real-time collaborative editing using Quill and Yjs
 - Persistent document metadata in MongoDB
 - Modern React frontend with Tailwind CSS
+- Shareable document URLs for collaboration
+
+---
 
 ## Project Structure
 
@@ -43,6 +48,8 @@ frontend/
         Home.jsx
 ```
 
+---
+
 ## Getting Started
 
 ### Prerequisites
@@ -52,53 +59,52 @@ frontend/
 
 ### Backend Setup
 
-1. Install dependencies:
-
+1. **Install dependencies:**
    ```sh
    cd backend
    npm install
    ```
 
-2. Configure environment variables in `.env`:
-
+2. **Configure environment variables in `.env`:**
    ```
    MONGO_URI=your_mongodb_connection_string
    PORT=4000
    ```
 
-3. Start the backend server:
-
+3. **Start the backend server:**
    ```sh
    npm run dev
    ```
 
-4. Start the Yjs WebSocket server (for real-time collaboration):
-
+4. **Start the Yjs WebSocket server (for real-time collaboration):**
    ```sh
    npm run start:ws
    ```
 
 ### Frontend Setup
 
-1. Install dependencies:
-
+1. **Install dependencies:**
    ```sh
    cd frontend/client
    npm install
    ```
 
-2. Start the development server:
-
+2. **Start the development server:**
    ```sh
    npm run dev
    ```
 
-3. Open [http://localhost:5173](http://localhost:5173) in your browser.
+3. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
+
+---
 
 ## Usage
 
 - On the homepage, create a new document or select an existing one.
 - Edit the document in real-time with others by sharing the document URL.
+- All changes are synchronized instantly between users.
+
+---
 
 ## Scripts
 
@@ -114,10 +120,31 @@ frontend/
 - `npm run build` — Build frontend for production
 - `npm run preview` — Preview production build
 
+---
+
 ## Tech Stack
 
 - **Frontend:** React, Vite, Tailwind CSS, Quill, Yjs, y-websocket
 - **Backend:** Express, MongoDB, Mongoose, y-websocket
 - **Real-time:** Yjs, y-websocket
 
-Inspired by Google Docs and collaborative
+---
+
+## API Endpoints
+
+### Backend (`/api/documents`)
+
+- `GET /` — List all documents
+- `POST /` — Create a new document (`{ title }`)
+- `PUT /:id/content` — Save document snapshot (`{ content }`)
+
+---
+
+## Environment Variables
+
+- `MONGO_URI` — MongoDB connection string
+- `PORT` — Port for backend server (default: 4000)
+
+---
+
+Inspired by Google Docs

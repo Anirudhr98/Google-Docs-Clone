@@ -16,4 +16,15 @@ router.get('/', async (req, res) => {
   res.json(docs);
 });
 
+router.put('/:id/content', async (req, res) => {
+  try {
+    const { content } = req.body
+    await Document.findByIdAndUpdate(req.params.id, { content })
+    res.json({ success: true })
+  } catch (err) {
+    console.error('Error saving snapshot:', err)
+    res.status(500).json({ success: false, error: err.message })
+  }
+})
+
 module.exports = router;

@@ -147,4 +147,4 @@ frontend/
 
 ---
 
-Inspired by Google Docs
+Inspired by Google Docs 

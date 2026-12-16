@@ -27,4 +27,30 @@ router.put('/:id/content', async (req, res) => {
   }
 })
 
+// Get saved document content
+router.get('/:id/content', async (req, res) => {
+  try {
+    const doc = await Document.findById(req.params.id);
+
+    if (!doc) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found',
+      });
+    }
+
+    res.json({
+      success: true,
+      content: doc.content,
+    });
+  } catch (err) {
+    console.error('Error fetching document content:', err);
+
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch document content',
+    });
+  }
+});
+
 module.exports = router;

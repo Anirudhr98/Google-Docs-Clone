@@ -22,10 +22,7 @@ wss.on('connection', (conn, req) => {
 });
 
 // MongoDB connection
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => {
+mongoose.connect(process.env.MONGO_URI).then(() => {
   server.listen(process.env.PORT, () =>
     console.log(`🚀 Server listening on http://localhost:${process.env.PORT}`)
   );

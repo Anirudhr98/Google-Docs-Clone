@@ -3,17 +3,18 @@
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
-    "mongoose": "^8.16.0",
+    "mongoose": "^9.13.6",
     "nodemon": "^3.1.10",
     "ws": "^8.18.2",
     "yjs": "^13.6.27"
   },
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
+    "dev": "concurrently \"nodemon index.js\" \"npm run start:ws\"",
     "start:ws": "node node_modules/y-websocket/bin/server.js --port 1234"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "y-websocket": "^1.3.12"
   }
 }

@@ -125,8 +125,10 @@ Collaborative editing uses the WebSocket endpoint on the same host and port. The
 - Incremental Yjs updates are stored in `documentupdates`.
 - Existing Base64 snapshots in `documents.content` are loaded before incremental updates.
 - When the last collaborator disconnects from a document, the backend waits for pending update writes, saves a full Yjs state snapshot to `documents.content`, and then deletes that document's old update records.
-- Snapshot saving happens before update deletion. If snapshot persistence fails, the old update records are retained so the document can still be restored.
+- If an incremental update cannot be saved, the backend retries it with an increasing delay (capped at 30 seconds). The write remains pending, so room compaction cannot finish and a newly opened room waits for the existing room's persistence work.
+- Snapshot saving happens before update deletion. If snapshot persistence fails, the already-persisted incremental update records are retained so the document can still be restored.
 - Room loading and compaction are serialized per document to prevent a newly opened room from loading while an older room is compacting.
+- Retry behaviour protects against temporary MongoDB write failures while the backend process remains running. It is not a guarantee against a backend process crash or machine failure while an update exists only in memory; use MongoDB backups and reliable infrastructure for production data durability.
 - Compaction is triggered when a room becomes idle; it is not a timed background job. A document that stays continuously open will continue accumulating update records until its room becomes idle.
 - Back up MongoDB before deploying schema or persistence changes.
 

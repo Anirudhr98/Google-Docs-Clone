@@ -1,55 +1,85 @@
-// src/pages/Home.jsx
-import React from 'react'
-import { useEffect, useState } from 'react'
-import axios from 'axios'
-import { useNavigate } from 'react-router-dom'
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { Link, useNavigate } from 'react-router-dom';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
 const Home = () => {
-  const [documents, setDocuments] = useState([])
-  const [title, setTitle] = useState('')
-  const navigate = useNavigate()
+  const [documents, setDocuments] = useState([]);
+  const [title, setTitle] = useState('');
+  const [error, setError] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const navigate = useNavigate();
 
   const fetchDocs = async () => {
-    const res = await axios.get('http://localhost:4000/api/documents')
-    setDocuments(res.data)
-  }
+    try {
+      const response = await axios.get(`${API_URL}/api/documents`);
+      setDocuments(response.data);
+      setError('');
+    } catch (requestError) {
+      console.error('Failed to load documents:', requestError);
+      setError('Could not load documents. Check that the backend is running.');
+    }
+  };
 
-  const createDoc = async () => {
-    const res = await axios.post('http://localhost:4000/api/documents', { title })
-    navigate(`/docs/${res.data._id}`)
-  }
+  const createDoc = async (event) => {
+    event.preventDefault();
+    if (isCreating) return;
+
+    setIsCreating(true);
+    setError('');
+
+    try {
+      const response = await axios.post(`${API_URL}/api/documents`, {
+        title: title.trim() || 'Untitled Document',
+      });
+      navigate(`/docs/${response.data._id}`);
+    } catch (requestError) {
+      console.error('Failed to create document:', requestError);
+      setError('Could not create the document. Please try again.');
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   useEffect(() => {
-    fetchDocs()
-  }, [])
+    fetchDocs();
+  }, []);
 
   return (
-    <div className="p-8">
-      <h1 className="text-3xl font-bold mb-4">My Documents</h1>
+    <main className="p-8">
+      <h1 className="mb-4 text-3xl font-bold">My Documents</h1>
 
-      <div className="flex gap-2 mb-4">
+      <form onSubmit={createDoc} className="mb-4 flex gap-2">
         <input
-          className="border px-2 py-1 rounded"
+          className="rounded border px-2 py-1"
           placeholder="Document title"
           value={title}
-          onChange={e => setTitle(e.target.value)}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={120}
         />
-        <button onClick={createDoc} className="bg-blue-500 text-white px-4 py-1 rounded">
-          Create
+        <button
+          type="submit"
+          disabled={isCreating}
+          className="rounded bg-blue-500 px-4 py-1 text-white disabled:opacity-50"
+        >
+          {isCreating ? 'Creating…' : 'Create'}
         </button>
-      </div>
+      </form>
+
+      {error && <p role="alert" className="mb-4 text-red-600">{error}</p>}
 
       <ul className="list-disc pl-5">
-        {documents.map(doc => (
-          <li key={doc._id}>
-            <a href={`/docs/${doc._id}`} className="text-blue-600 underline">
-              {doc.title}
-            </a>
+        {documents.map((document) => (
+          <li key={document._id}>
+            <Link to={`/docs/${document._id}`} className="text-blue-600 underline">
+              {document.title}
+            </Link>
           </li>
         ))}
       </ul>
-    </div>
-  )
-}
+    </main>
+  );
+};
 
-export default Home
+export default Home;

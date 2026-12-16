@@ -39,7 +39,12 @@ const Editor = ({ docId }) => {
       // Quill owns DOM listeners on the editor element. Clear it before
       // another document is mounted into the same React component.
       if (editorRef.current) {
+        const toolbar = editorRef.current.previousElementSibling;
+        if (toolbar?.classList.contains('ql-toolbar')) {
+          toolbar.remove();
+        }
         editorRef.current.innerHTML = '';
+        editorRef.current.classList.remove('ql-container', 'ql-snow');
       }
     };
   }, [docId]);

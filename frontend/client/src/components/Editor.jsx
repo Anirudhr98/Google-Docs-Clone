@@ -6,7 +6,6 @@ import { QuillBinding } from 'y-quill';
 
 import 'quill/dist/quill.snow.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:4000';
 
 const Editor = ({ docId }) => {

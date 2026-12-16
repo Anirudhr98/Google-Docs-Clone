@@ -17,6 +17,13 @@ function toUpdateBytes(value) {
   return new Uint8Array(value);
 }
 
+function removePendingWrite(docName, writes, writePromise) {
+  writes.delete(writePromise);
+  if (writes.size === 0 && pendingWrites.get(docName) === writes) {
+    pendingWrites.delete(docName);
+  }
+}
+
 function trackWrite(docName, writePromise) {
   let writes = pendingWrites.get(docName);
   if (!writes) {
@@ -26,9 +33,9 @@ function trackWrite(docName, writePromise) {
 
   writes.add(writePromise);
   writePromise.then(
-    () => writes.delete(writePromise),
+    () => removePendingWrite(docName, writes, writePromise),
     (error) => {
-      writes.delete(writePromise);
+      removePendingWrite(docName, writes, writePromise);
       console.error(`Failed to persist Yjs update for document ${docName}:`, error);
     }
   );
@@ -92,7 +99,7 @@ const persistence = {
   async writeState(docName) {
     // Wait for all updates observed before the final client disconnect to finish.
     const writes = [...(pendingWrites.get(docName) || [])];
-    await Promise.all(writes);
+    await Promise.allSettled(writes);
   },
 };
 

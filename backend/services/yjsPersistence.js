@@ -6,6 +6,17 @@ const persistenceOrigin = Symbol('mongodb-persistence');
 const loadingDocuments = new Map();
 const pendingWrites = new Map();
 
+function toUpdateBytes(value) {
+  if (Buffer.isBuffer(value)) return new Uint8Array(value);
+  if (value?.buffer && Buffer.isBuffer(value.buffer)) {
+    return new Uint8Array(value.buffer);
+  }
+  if (typeof value?.value === 'function') {
+    return new Uint8Array(value.value(true));
+  }
+  return new Uint8Array(value);
+}
+
 function trackWrite(docName, writePromise) {
   let writes = pendingWrites.get(docName);
   if (!writes) {
@@ -50,7 +61,7 @@ const persistence = {
         .lean();
 
       for (const entry of updates) {
-        Y.applyUpdate(ydoc, new Uint8Array(entry.update), persistenceOrigin);
+        Y.applyUpdate(ydoc, toUpdateBytes(entry.update), persistenceOrigin);
       }
 
       // Persist every subsequent Yjs update. Yjs updates are idempotent,

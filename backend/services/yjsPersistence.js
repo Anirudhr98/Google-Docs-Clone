@@ -14,10 +14,13 @@ function trackWrite(docName, writePromise) {
   }
 
   writes.add(writePromise);
-  writePromise.finally(() => writes.delete(writePromise));
-  writePromise.catch((error) => {
-    console.error(`Failed to persist Yjs update for document ${docName}:`, error);
-  });
+  writePromise.then(
+    () => writes.delete(writePromise),
+    (error) => {
+      writes.delete(writePromise);
+      console.error(`Failed to persist Yjs update for document ${docName}:`, error);
+    }
+  );
 }
 
 const persistence = {
@@ -66,6 +69,9 @@ const persistence = {
 
     loadingDocuments.set(docName, loading);
     loading.catch((error) => {
+      if (loadingDocuments.get(docName) === loading) {
+        loadingDocuments.delete(docName);
+      }
       console.error(`Failed to load persisted document ${docName}:`, error);
     });
 

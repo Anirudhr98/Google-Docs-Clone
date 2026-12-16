@@ -51,7 +51,7 @@ frontend/
 
 ### Prerequisites
 
-- Node.js 18 or later.
+- Node.js 20.19.0 or later (required by the backend's Mongoose dependency).
 - MongoDB Atlas connection string or local MongoDB instance.
 
 ### 1. Configure the backend

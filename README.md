@@ -1,150 +1,142 @@
 # Collaborative Document Editor
 
-A Google Docs-like collaborative document editor with a modern React frontend, Express/MongoDB backend, and real-time editing powered by Yjs and y-websocket.
-
----
+A Google Docs-inspired collaborative editor built with React, Quill, Yjs, WebSockets, Express, and MongoDB.
 
 ## Features
 
-- Create and list documents
-- Real-time collaborative editing using Quill and Yjs
-- Persistent document metadata in MongoDB
-- Modern React frontend with Tailwind CSS
-- Shareable document URLs for collaboration
+- Create and list documents.
+- Edit documents collaboratively in real time with Quill and Yjs.
+- Persist Yjs document updates in MongoDB so edits survive backend restarts.
+- Restore existing legacy Base64 Yjs snapshots when a room is first opened.
+- Run the REST API and Yjs WebSocket service on one backend port.
+- Configure frontend API and WebSocket URLs through Vite environment variables.
 
----
+## Architecture
+
+- **Frontend:** React, Vite, Tailwind CSS, Quill, Yjs, y-quill, y-websocket.
+- **Backend:** Node.js, Express, Mongoose, y-websocket.
+- **Database:** MongoDB Atlas or local MongoDB.
+- **Collaboration:** Yjs CRDT updates synchronized by y-websocket.
+
+When a client opens a document, the backend loads the legacy snapshot (if present) and replays that document's persisted incremental Yjs updates before allowing WebSocket synchronization. New Yjs updates are stored as binary records in the `documentupdates` collection. Yjs updates are idempotent, so replaying an update after a restart is safe.
+
+The previous `documents.content` snapshot field is retained for backwards compatibility. New clients no longer save full snapshots from the browser; persistence is handled by the backend.
+
+> The current persistence implementation is intended for a single backend process. Multi-instance deployments need shared room coordination and a distributed persistence strategy. Authentication and per-document access control are not included yet.
 
 ## Project Structure
 
 ```
 backend/
-  .env
   index.js
-  package.json
   models/
     Document.js
+    DocumentUpdate.js
   routes/
     documents.js
+  services/
+    yjsPersistence.js
+  package.json
+  package-lock.json
 frontend/
   client/
-    .gitignore
-    eslint.config.js
-    index.html
-    package.json
-    README.md
-    vite.config.js
-    public/
-      vite.svg
     src/
-      App.jsx
-      index.css
-      main.jsx
-      assets/
-        react.svg
-      components/
-        Editor.jsx
+      components/Editor.jsx
       pages/
-        DocPage.jsx
         Home.jsx
+        DocPage.jsx
 ```
-
----
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v18+ recommended)
-- MongoDB Atlas account or local MongoDB instance
+- Node.js 18 or later.
+- MongoDB Atlas connection string or local MongoDB instance.
 
-### Backend Setup
+### 1. Configure the backend
 
-1. **Install dependencies:**
-   ```sh
-   cd backend
-   npm install
-   ```
+From the repository root:
 
-2. **Configure environment variables in `.env`:**
-   ```
-   MONGO_URI=your_mongodb_connection_string
-   PORT=4000
-   ```
+```bash
+cd backend
+npm install
+```
 
-3. **Start the backend server:**
-   ```sh
-   npm run dev
-   ```
+Create `backend/.env`:
 
-4. **Start the Yjs WebSocket server (for real-time collaboration):**
-   ```sh
-   npm run start:ws
-   ```
+```env
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
+PORT=4000
+```
 
-### Frontend Setup
+Keep your real `.env` file private; do not commit database credentials.
 
-1. **Install dependencies:**
-   ```sh
-   cd frontend/client
-   npm install
-   ```
+Start the backend:
 
-2. **Start the development server:**
-   ```sh
-   npm run dev
-   ```
+```bash
+npm run dev
+```
 
-3. **Open [http://localhost:5173](http://localhost:5173) in your browser.**
+This starts both the Express API and the Yjs WebSocket endpoint on port `4000`.
 
----
+### 2. Configure the frontend
 
-## Usage
+In another terminal:
 
-- On the homepage, create a new document or select an existing one.
-- Edit the document in real-time with others by sharing the document URL.
-- All changes are synchronized instantly between users.
+```bash
+cd frontend/client
+npm install
+```
 
----
+Optionally create `frontend/client/.env`:
+
+```env
+VITE_API_URL=http://localhost:4000
+VITE_WS_URL=ws://localhost:4000
+```
+
+These are the defaults for local development. For deployment, set them to the public HTTPS API URL and corresponding WSS URL (for example, `https://api.example.com` and `wss://api.example.com`).
+
+Start Vite:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173).
+
+## API
+
+All REST endpoints are served from `http://localhost:4000/api/documents`.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/documents` | List documents |
+| POST | `/api/documents` | Create a document with `{ "title": "..." }` |
+| GET | `/api/documents/:id/content` | Read the legacy snapshot field |
+| PUT | `/api/documents/:id/content` | Update the legacy snapshot field (backwards compatibility) |
+
+Collaborative editing uses the WebSocket endpoint on the same host and port. The room name is the MongoDB document ID.
+
+## Persistence notes
+
+- Document metadata remains in the `documents` collection.
+- Incremental Yjs updates are stored in `documentupdates`.
+- Existing Base64 snapshots in `documents.content` are loaded before incremental updates.
+- Update records are currently retained indefinitely. A future compaction/retention job can create fresh snapshots and safely prune old updates.
+- Back up MongoDB before deploying schema or persistence changes.
 
 ## Scripts
 
 ### Backend
 
-- `npm run dev` — Start backend server with nodemon
-- `npm run start` — Start backend server
-- `npm run start:ws` — Start Yjs WebSocket server (port 1234)
+- `npm run dev` — Start the API and WebSocket server with nodemon.
+- `npm start` — Start the API and WebSocket server.
 
 ### Frontend
 
-- `npm run dev` — Start frontend dev server
-- `npm run build` — Build frontend for production
-- `npm run preview` — Preview production build
-
----
-
-## Tech Stack
-
-- **Frontend:** React, Vite, Tailwind CSS, Quill, Yjs, y-websocket
-- **Backend:** Express, MongoDB, Mongoose, y-websocket
-- **Real-time:** Yjs, y-websocket
-
----
-
-## API Endpoints
-
-### Backend (`/api/documents`)
-
-- `GET /` — List all documents
-- `POST /` — Create a new document (`{ title }`)
-- `PUT /:id/content` — Save document snapshot (`{ content }`)
-
----
-
-## Environment Variables
-
-- `MONGO_URI` — MongoDB connection string
-- `PORT` — Port for backend server (default: 4000)
-
----
-
-Inspired by Google Docs 
+- `npm run dev` — Start the Vite development server.
+- `npm run build` — Build the frontend.
+- `npm run lint` — Run ESLint.
+- `npm run preview` — Preview the production build.

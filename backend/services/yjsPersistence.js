@@ -41,6 +41,37 @@ function removePendingWrite(docName, writes, writePromise) {
   }
 }
 
+// Keep an update in the pending-write set until MongoDB confirms it was saved.
+// Retrying indefinitely is intentional: y-websocket destroys an idle room only
+// after writeState resolves. Keeping this promise pending also makes a newly
+// opened room wait on the per-document lock instead of loading stale data.
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function persistUpdateWithRetry(docName, update) {
+  const updateRecord = {
+    documentId: docName,
+    update: Buffer.from(update),
+  };
+  let attempt = 0;
+
+  while (true) {
+    try {
+      await DocumentUpdate.create(updateRecord);
+      if (attempt > 0) {
+        console.info(`Successfully persisted a previously failed Yjs update for document ${docName} after ${attempt} retries.`);
+      }
+      return;
+    } catch (error) {
+      attempt += 1;
+      const retryDelay = Math.min(1000 * (2 ** Math.min(attempt - 1, 5)), 30000);
+      console.error(`Unable to persist Yjs update for document ${docName} (attempt ${attempt}). Retrying in ${retryDelay}ms:`, error);
+      await wait(retryDelay);
+    }
+  }
+}
+
 function trackWrite(docName, writePromise) {
   let writes = pendingWrites.get(docName);
   if (!writes) {
@@ -92,10 +123,7 @@ const persistence = {
       ydoc.on('update', (update, origin) => {
         if (origin === persistenceOrigin) return;
 
-        const writePromise = DocumentUpdate.create({
-          documentId: docName,
-          update: Buffer.from(update),
-        });
+        const writePromise = persistUpdateWithRetry(docName, update);
 
         trackWrite(docName, writePromise);
       });
@@ -122,8 +150,9 @@ const persistence = {
   async writeState(docName, ydoc) {
     return withDocumentLock(docName, async () => {
       try {
-        // No clients remain in this y-websocket room. Drain every update write
-        // before taking the snapshot so the snapshot includes persisted edits.
+        // No clients remain in this y-websocket room. Wait until every update
+        // has actually reached MongoDB before taking the snapshot. Failed writes
+        // remain pending and are retried by persistUpdateWithRetry.
         while (pendingWrites.has(docName)) {
           const writes = [...pendingWrites.get(docName)];
           await Promise.allSettled(writes);
@@ -150,8 +179,9 @@ const persistence = {
           `Compacted document ${docName}: saved snapshot and removed ${result.deletedCount} update records.`
         );
       } catch (error) {
-        // Keep the update records if snapshot creation or persistence fails.
-        // y-websocket can then safely destroy this idle in-memory room.
+        // Every incremental update has already been confirmed in MongoDB.
+        // If snapshot persistence fails, retain those records so the next room
+        // can reconstruct the document from them.
         console.error(`Snapshot compaction failed for document ${docName}; updates were retained:`, error);
       }
     });

@@ -6,15 +6,14 @@
     "mongoose": "^9.13.6",
     "nodemon": "^3.1.10",
     "ws": "^8.18.2",
-    "yjs": "^13.6.27"
+    "yjs": "^13.6.27",
+    "y-websocket": "^1.3.12"
   },
   "scripts": {
     "start": "node index.js",
-    "dev": "concurrently \"nodemon index.js\" \"npm run start:ws\"",
-    "start:ws": "node node_modules/y-websocket/bin/server.js --port 1234"
+    "dev": "nodemon index.js"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0",
-    "y-websocket": "^1.3.12"
+    "concurrently": "^10.1.0"
   }
 }

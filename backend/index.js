@@ -43,6 +43,11 @@ wss.on('connection', async (connection, request) => {
     }
   } catch (error) {
     console.error('Unable to initialize collaborative document:', error);
+    if (docName) {
+      const failedDocument = yWebSocketUtils.docs.get(docName);
+      if (failedDocument) failedDocument.destroy();
+      yWebSocketUtils.docs.delete(docName);
+    }
     if (connection.readyState === WebSocket.OPEN) {
       connection.close(1011, 'Unable to load document');
     }

@@ -124,7 +124,10 @@ Collaborative editing uses the WebSocket endpoint on the same host and port. The
 - Document metadata remains in the `documents` collection.
 - Incremental Yjs updates are stored in `documentupdates`.
 - Existing Base64 snapshots in `documents.content` are loaded before incremental updates.
-- Update records are currently retained indefinitely. A future compaction/retention job can create fresh snapshots and safely prune old updates.
+- When the last collaborator disconnects from a document, the backend waits for pending update writes, saves a full Yjs state snapshot to `documents.content`, and then deletes that document's old update records.
+- Snapshot saving happens before update deletion. If snapshot persistence fails, the old update records are retained so the document can still be restored.
+- Room loading and compaction are serialized per document to prevent a newly opened room from loading while an older room is compacting.
+- Compaction is triggered when a room becomes idle; it is not a timed background job. A document that stays continuously open will continue accumulating update records until its room becomes idle.
 - Back up MongoDB before deploying schema or persistence changes.
 
 ## Scripts

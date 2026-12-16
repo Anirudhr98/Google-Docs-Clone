@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -11,7 +11,7 @@ const Home = () => {
   const [isCreating, setIsCreating] = useState(false);
   const navigate = useNavigate();
 
-  const fetchDocs = async () => {
+  const fetchDocs = useCallback(async () => {
     try {
       const response = await axios.get(`${API_URL}/api/documents`);
       setDocuments(response.data);
@@ -20,7 +20,7 @@ const Home = () => {
       console.error('Failed to load documents:', requestError);
       setError('Could not load documents. Check that the backend is running.');
     }
-  };
+  }, []);
 
   const createDoc = async (event) => {
     event.preventDefault();
@@ -44,7 +44,7 @@ const Home = () => {
 
   useEffect(() => {
     fetchDocs();
-  }, []);
+  }, [fetchDocs]);
 
   return (
     <main className="p-8">
